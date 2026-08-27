@@ -10,16 +10,24 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaPhone,
+  FaUpload,
+  FaTimes,
 } from "react-icons/fa"
-import emailjs from "@emailjs/browser"
-
-// we are importing these values from .env file so change the values there after signing up on Email js 
-const EMAILJS_SERVICE_ID = import.meta.env.VITE_SERVICE_ID
-const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_TEMPLATE_ID
-const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_PUBLIC_KEY
 
 const CONTACT_EMAIL = "helprupakrc@gmail.com"
 const PHONE_NUMBER = "+91 9732262005"
+const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY
+const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+const ACCEPTED_FILE_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/png",
+  "image/jpeg",
+]
+const ACCEPTED_FILE_EXTENSIONS = ".pdf,.doc,.docx,.png,.jpg,.jpeg"
+const MAX_FILE_SIZE = 10 * 1024 * 1024
 
 type SubmitStatus = "idle" | "sending" | "success" | "error"
 
@@ -29,9 +37,12 @@ export default function Contact() {
   const particlesRef = useRef<HTMLDivElement | null>(null)
   const timeoutRef = useRef<number | null>(null)
   const socialIconsRef = useRef<HTMLDivElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [status, setStatus] = useState<SubmitStatus>("idle")
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null)
 
   const [, forceUpdate] = useState(0);
 
@@ -93,20 +104,6 @@ export default function Contact() {
     return () => window.clearInterval(interval)
   }, [])
 
-  // emailjs init
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    try {
-      if (EMAILJS_PUBLIC_KEY) {
-        emailjs.init(EMAILJS_PUBLIC_KEY)
-      } else {
-        console.warn("[EmailJS] VITE_PUBLIC_KEY missing.")
-      }
-    } catch (err) {
-      console.warn("[EmailJS] init error:", err)
-    }
-  }, [])
-
   // heading animation (white text)
   useEffect(() => {
     if (!headingRef.current) return
@@ -156,10 +153,29 @@ export default function Contact() {
     }, ms)
   }
 
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message })
+    window.setTimeout(() => setToast(null), 4500)
+  }
+
+  const selectFile = (file: File | undefined) => {
+    if (!file) return
+    const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase()
+    if (!ACCEPTED_FILE_TYPES.includes(file.type) || !ACCEPTED_FILE_EXTENSIONS.split(",").includes(extension)) {
+      showToast("error", "Invalid file type. Please choose a PDF, DOC, DOCX, PNG, JPG, or JPEG file.")
+      return
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      showToast("error", "File size must be 10 MB or smaller.")
+      return
+    }
+    setSelectedFile(file)
+  }
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (!formRef.current) return
+    if (!formRef.current || isSubmitting) return
 
     const form = formRef.current
 
@@ -177,7 +193,7 @@ export default function Contact() {
 
     // Required validation
     if (!name || !email || !message) {
-      alert("Please fill all fields.")
+      showToast("error", "Please fill in your name, email, and message.")
       return
     }
 
@@ -185,13 +201,13 @@ export default function Contact() {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
     if (!emailRegex.test(email)) {
-      alert("Please enter a valid email address.")
+      showToast("error", "Please enter a valid email address.")
       return
     }
 
-    // EmailJS config validation
-    if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
-      console.error("EmailJS config missing.")
+    if (!WEB3FORMS_ACCESS_KEY) {
+      console.error("Web3Forms access key missing.")
+      showToast("error", "The contact form is not configured yet.")
       setStatus("error")
       resetStatus()
       return
@@ -201,18 +217,80 @@ export default function Contact() {
     setStatus("sending")
 
     try {
-      await emailjs.sendForm(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        form,
-        EMAILJS_PUBLIC_KEY
-      )
+      let attachmentLink = ""
+      if (selectedFile) {
+        if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
+          throw new Error("Cloudinary upload is not configured.")
+        }
+
+        const uploadData = new FormData()
+        uploadData.append("file", selectedFile)
+        uploadData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET)
+
+        const uploadResponse = await fetch(
+          `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+          { method: "POST", body: uploadData }
+        )
+        const uploadResult = await uploadResponse.json() as {
+          secure_url?: string
+          error?: { message?: string }
+        }
+        console.log("[Cloudinary] Response:", {
+          status: uploadResponse.status,
+          ok: uploadResponse.ok,
+          body: uploadResult,
+        })
+        if (!uploadResponse.ok || !uploadResult.secure_url) {
+          throw new Error(uploadResult.error?.message || "Cloudinary upload failed.")
+        }
+        attachmentLink = uploadResult.secure_url
+      }
+
+      const formData = new FormData()
+      formData.append("access_key", WEB3FORMS_ACCESS_KEY)
+      formData.append("name", name)
+      formData.append("email", email)
+      formData.append("subject", (form.elements.namedItem("subject") as HTMLInputElement).value.trim() || "Portfolio contact")
+      formData.append("message", message)
+      formData.append("botcheck", (form.elements.namedItem("botcheck") as HTMLInputElement).value)
+      if (attachmentLink) formData.append("attachment_link", attachmentLink)
+
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData,
+      })
+      const responseText = await response.text()
+      let result: { success?: boolean; message?: string }
+      try {
+        result = JSON.parse(responseText) as { success?: boolean; message?: string }
+      } catch {
+        result = { message: responseText || "Web3Forms returned an invalid response." }
+      }
+      console.log("[Web3Forms] Response:", {
+        status: response.status,
+        ok: response.ok,
+        body: result,
+      })
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || `Web3Forms request failed (${response.status}).`)
+      }
 
       setStatus("success")
       form.reset()
+      setSelectedFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      showToast("success", "Message sent successfully.")
     } catch (err) {
       console.error(err)
       setStatus("error")
+      showToast(
+        "error",
+        err instanceof TypeError
+          ? "Network error. Please check your connection and try again."
+          : err instanceof Error
+            ? err.message
+            : "Web3Forms submission failed. Please try again."
+      )
     } finally {
       setIsSubmitting(false)
       resetStatus()
@@ -405,6 +483,7 @@ export default function Contact() {
             <form
               ref={formRef}
               onSubmit={handleSubmit}
+              encType="multipart/form-data"
               className="mt-6 space-y-5"
             >
               <InputField
@@ -421,12 +500,84 @@ export default function Contact() {
                 placeholder="you@example.com"
                 isLight={isLight}
               />
+              <InputField
+                label="Subject (optional)"
+                name="subject"
+                type="text"
+                placeholder="What can I help with?"
+                isLight={isLight}
+              />
               <TextareaField
                 label="Message"
                 name="message"
                 placeholder="Tell me about your idea..."
                 isLight={isLight}
               />
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="contact-file"
+                  className={`text-xs font-medium uppercase tracking-[0.2em] ${isLight ? "text-gray-600" : "text-neutral-300"}`}
+                >
+                  Attachment (optional)
+                </label>
+                <div
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault()
+                    selectFile(event.dataTransfer.files[0])
+                  }}
+                  className={`rounded-xl border border-dashed p-4 transition ${isLight ? "border-gray-300 bg-gray-50" : "border-white/20 bg-white/5"}`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    id="contact-file"
+                    type="file"
+                    accept={ACCEPTED_FILE_EXTENSIONS}
+                    className="sr-only"
+                    onChange={(event) => selectFile(event.target.files?.[0])}
+                  />
+                  {selectedFile ? (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className={`min-w-0 truncate ${isLight ? "text-gray-700" : "text-neutral-200"}`}>
+                        {selectedFile.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedFile(null)
+                          if (fileInputRef.current) fileInputRef.current.value = ""
+                        }}
+                        aria-label="Remove selected file"
+                        className="shrink-0 rounded-lg p-2 text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+                      >
+                        <FaTimes />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-3">
+                      <div className={`flex min-w-0 items-center gap-3 text-sm ${isLight ? "text-gray-600" : "text-neutral-300"}`}>
+                        <FaUpload className="shrink-0 text-cyan-400" />
+                        <span>Drop a file here or browse</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition ${isLight ? "border-gray-300 text-gray-700 hover:border-cyan-500 hover:text-cyan-600" : "border-white/20 text-neutral-200 hover:border-cyan-400 hover:text-cyan-300"}`}
+                      >
+                        Browse Files
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <input
+                  name="botcheck"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+              </div>
 
               <AnimatePresence mode="wait">
                 {status === "success" && (
@@ -490,6 +641,23 @@ export default function Contact() {
           </div>
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            className={`fixed right-4 top-4 z-[10000] rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl ${toast.type === "success"
+              ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              : "border-red-400/40 bg-red-500/15 text-red-700 dark:text-red-300"
+              }`}
+            role="status"
+          >
+            {toast.message}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* local styles for particles + toast */}
       <style>{`

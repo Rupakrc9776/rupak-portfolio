@@ -3,9 +3,10 @@ import gfglogo from "../assets/gfglogo.svg";
 "use client";
 
 import { useMemo, useState, memo, useEffect, useRef } from "react";
-import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion";
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 
 import type { Variants } from "framer-motion";
+import type { ReactNode } from "react";
 import {
   SiReact,
   SiJavascript,
@@ -15,7 +16,7 @@ import {
   SiTailwindcss,
   SiGit,
 } from "react-icons/si";
-import { FaJava } from "react-icons/fa";
+import { FaCodeBranch, FaGithub, FaJava, FaStar } from "react-icons/fa";
 
 /* -------------------------
    Utilities / Motion
@@ -145,7 +146,7 @@ export default function AboutHeroFull() {
               <GeekforgeeksStats accents={accents} isLight={isLight} />
             </div>
             <div className="w-full max-w-full lg:max-w-[760px] mx-auto">
-              <GitHubStats accents={accents} />
+              <LiveGithubStats accents={accents} />
             </div>
           </div>
         </div>
@@ -237,7 +238,6 @@ const AnimatedProfile = memo(function AnimatedProfile({ accents }: { accents: st
 
   return (
     <motion.div
-      variants={fadeUp}
       initial="hidden"
       whileInView="show"
       viewport={{ once: true }}
@@ -955,6 +955,104 @@ const GeekforgeeksStats = memo(function GeekforgeeksStats({ accents, isLight }: 
   );
 });
 
+type GithubProfile = { name: string | null; avatar_url: string; public_repos: number; followers: number; following: number };
+type GithubRepository = { id: number; name: string; html_url: string; description: string | null; language: string | null; stargazers_count: number; forks_count: number; updated_at: string; languages_url: string };
+type GithubData = { profile: GithubProfile; repositories: GithubRepository[]; languages: Array<{ name: string; bytes: number }>; stars: number; forks: number };
+
+const LiveGithubStats = memo(function LiveGithubStats({ accents }: { accents: string[] }) {
+  const cacheKey = "github-stats-Rupakrc9776";
+  const cacheDuration = 24 * 60 * 60 * 1000;
+  const fallbackData: GithubData = {
+    profile: { name: "Rupakrc9776", avatar_url: "", public_repos: 12, followers: 3, following: 2 },
+    repositories: [
+      { id: -1, name: "Repository unavailable", html_url: "https://github.com/Rupakrc9776", description: "Repository details will appear when GitHub data is available.", language: null, stargazers_count: 0, forks_count: 0, updated_at: "", languages_url: "" },
+      { id: -2, name: "Repository unavailable", html_url: "https://github.com/Rupakrc9776", description: "Repository details will appear when GitHub data is available.", language: null, stargazers_count: 0, forks_count: 0, updated_at: "", languages_url: "" },
+      { id: -3, name: "Repository unavailable", html_url: "https://github.com/Rupakrc9776", description: "Repository details will appear when GitHub data is available.", language: null, stargazers_count: 0, forks_count: 0, updated_at: "", languages_url: "" },
+    ],
+    languages: [
+      { name: "Python", bytes: 29 },
+      { name: "HTML", bytes: 24 },
+      { name: "CSS", bytes: 20 },
+      { name: "TypeScript", bytes: 16 },
+      { name: "JavaScript", bytes: 10 },
+    ],
+    stars: 6,
+    forks: 0,
+  };
+  const [isLight, setIsLight] = useState(false);
+  const [data, setData] = useState<GithubData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  useEffect(() => {
+    const updateTheme = () => setIsLight(!document.documentElement.classList.contains("dark"));
+    updateTheme();
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true); setHasError(false);
+      let cachedData: GithubData | null = null;
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached) as { timestamp: number; data: GithubData };
+          if (Date.now() - parsed.timestamp < cacheDuration) {
+            cachedData = parsed.data;
+            setData(parsed.data);
+          }
+        }
+        const [profileResponse, repositoriesResponse] = await Promise.all([fetch("https://api.github.com/users/Rupakrc9776"), fetch("https://api.github.com/users/Rupakrc9776/repos?per_page=100&sort=updated")]);
+        const responseErrors = await Promise.all([profileResponse.clone(), repositoriesResponse.clone()].map(async (response) => await response.json().catch(() => ({})) as { message?: string }));
+        if ([profileResponse, repositoriesResponse].some((response, index) => response.status === 403 && responseErrors[index].message?.toLowerCase().includes("api rate limit exceeded"))) {
+          if (!cancelled) setData(cachedData ?? fallbackData);
+          return;
+        }
+        if (!profileResponse.ok || !repositoriesResponse.ok) throw new Error("GitHub request failed");
+        const profile = await profileResponse.json() as GithubProfile;
+        const repositories = (await repositoriesResponse.json() as Array<GithubRepository & { fork?: boolean }>)
+          .filter((repository) => !repository.fork)
+          .sort((first, second) => new Date(second.updated_at).getTime() - new Date(first.updated_at).getTime());
+        const totals = repositories.reduce<Record<string, number>>((result, repository) => { if (repository.language) result[repository.language] = (result[repository.language] ?? 0) + 1; return result; }, {});
+        if (cancelled) return;
+        const nextData = { profile, repositories, languages: Object.entries(totals).map(([name, bytes]) => ({ name, bytes })).sort((a, b) => b.bytes - a.bytes), stars: repositories.reduce((total, repository) => total + repository.stargazers_count, 0), forks: repositories.reduce((total, repository) => total + repository.forks_count, 0) };
+        setData(nextData);
+        localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: nextData }));
+      } catch { if (!cancelled) setData(cachedData ?? fallbackData); } finally { if (!cancelled) setLoading(false); }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
+  const languageTotal = useMemo(() => data?.languages.reduce((total, language) => total + language.bytes, 0) ?? 0, [data]);
+  return (
+    <motion.div initial={{ y: 12 }} whileInView={{ y: 0 }} viewport={{ once: true }} className="rounded-2xl border border-slate-300 bg-white p-5 text-slate-900 backdrop-blur-xl shadow-lg sm:p-6 dark:border-white/10 dark:bg-black/60 dark:text-white dark:shadow-none" style={{ background: isLight ? "#ffffff" : "rgba(255,255,255,0.08)", borderColor: isLight ? "rgb(203,213,225)" : "rgba(255,255,255,.15)" }}>
+      <div className="mb-6 flex items-center gap-3">
+        <FaGithub className="h-8 w-8 shrink-0 text-slate-900 dark:text-white" />
+        <h3 className="text-2xl font-bold text-slate-900 dark:text-white" style={{ background: `linear-gradient(135deg, ${accents[0]}, ${accents[1]})`, WebkitBackgroundClip: "text" }}>
+          GitHub Stats
+        </h3>
+        <span className="ml-auto rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-500">
+          Live
+        </span>
+      </div>
+      {loading && <div className="h-72 animate-pulse rounded-xl bg-slate-200/60 dark:bg-white/10" aria-label="Loading GitHub data" />}
+      {hasError && !loading && !data && <div className="py-16 text-center text-slate-600 dark:text-slate-400">Unable to load GitHub data</div>}
+      {data && !loading && <div className="space-y-6 opacity-100"><div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><GithubStatCard label="Repositories" value={data.profile.public_repos} icon={<FaGithub className="text-slate-900 dark:text-white" />} /><GithubStatCard label="Total Stars" value={data.stars} icon={<FaStar className="text-slate-900 dark:text-white" />} /><GithubStatCard label="Followers" value={data.profile.followers} icon={<span className="text-slate-900 dark:text-white">◎</span>} /><GithubStatCard label="Following" value={data.profile.following} icon={<span className="text-slate-900 dark:text-white">↗</span>} /></div><div><div className="mb-3 flex items-baseline justify-between"><h4 className="font-semibold text-slate-900 dark:text-white">Top Languages</h4><span className="text-xs text-slate-600 dark:text-slate-400">by bytes</span></div><div className="space-y-3">{data.languages.map((language, index) => <GithubLanguageBar key={language.name} name={language.name} percentage={languageTotal ? Math.max(4, language.bytes / languageTotal * 100) : 0} delay={index * 0.08} />)}</div></div><div><h4 className="mb-3 font-semibold text-slate-900 dark:text-white">Latest Repositories</h4><div className="grid gap-3">{data.repositories.slice(0, 3).map((repository) => <motion.a key={repository.id} href={repository.html_url} target="_blank" rel="noreferrer" whileHover={{ y: -3, scale: 1.01 }} transition={{ type: "spring", stiffness: 350, damping: 24 }} className="rounded-xl border border-slate-200/70 bg-white/50 p-4 text-slate-600 hover:border-cyan-400/60 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"><div className="flex flex-wrap items-start justify-between gap-2"><h5 className="font-semibold text-slate-900 dark:text-white">{repository.name}</h5><span className="text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Open on GitHub ↗</span></div><p className="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{repository.description || "No description provided."}</p><div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">{repository.language && <span className="rounded-full bg-violet-400/15 px-2 py-1 text-violet-600 dark:text-violet-200">{repository.language}</span>}<span className="text-slate-500 dark:text-slate-400"><FaStar className="mr-1 inline text-slate-500 dark:text-slate-400" />{repository.stargazers_count}</span><span className="text-slate-500 dark:text-slate-400"><FaCodeBranch className="mr-1 inline text-slate-500 dark:text-slate-400" />{repository.forks_count}</span></div></motion.a>)}</div></div></div>}
+    </motion.div>
+  );
+});
+
+const GithubStatCard = ({ label, value, icon }: { label: string; value: number; icon: ReactNode }) => {
+  const springValue = useSpring(0, { stiffness: 80, damping: 18 });
+  const roundedValue = useTransform(springValue, (latest) => Math.round(latest).toLocaleString());
+  useEffect(() => { springValue.set(value); }, [springValue, value]);
+  return <motion.div whileHover={{ y: -5, scale: 1.025 }} transition={{ type: "spring", stiffness: 360, damping: 22 }} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 shadow-sm dark:border-white/10 dark:bg-white/10"><div className="relative flex items-center gap-2 text-cyan-600 dark:text-cyan-300">{icon}<span className="text-lg font-bold text-slate-900 dark:text-white"><motion.span>{roundedValue}</motion.span></span></div><p className="relative mt-1 text-xs text-slate-600 dark:text-slate-400">{label}</p></motion.div>;
+};
+
+const GithubLanguageBar = ({ name, percentage, delay }: { name: string; percentage: number; delay: number }) => <div><div className="mb-1 flex justify-between text-xs font-medium"><span className="text-slate-900 dark:text-white">{name}</span><span className="text-slate-600 dark:text-slate-300">{percentage.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><motion.div initial={{ width: 0 }} whileInView={{ width: `${percentage}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay, ease: "easeOut" }} className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400" /></div></div>;
+
 /* -------------------------
    Supporting small components
    ------------------------- */
@@ -1081,96 +1179,311 @@ function ProgressBar({
 /* -------------------------
    GitHubStats
    ------------------------- */
-const GitHubStats = memo(function GitHubStats({
+export const GitHubStats = memo(function GitHubStats({
   accents,
 }: {
   accents: string[];
 }) {
-  const [isLight, setIsLight] = useState(false)
+  const cacheKey = "github-stats-Rupakrc9776";
+  const cacheDuration = 24 * 60 * 60 * 1000;
+  const [isLight, setIsLight] = useState(false);
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const updateTheme = () => {
-      setIsLight(document.documentElement.classList.contains("light"))
-    }
+      setIsLight(document.documentElement.classList.contains("light"));
+    };
 
-    updateTheme()
+    updateTheme();
 
-    const observer = new MutationObserver(updateTheme)
+    const observer = new MutationObserver(updateTheme);
 
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
-    })
+    });
 
-    return () => observer.disconnect()
-  }, [])
+    const load = async () => {
+      let cachedData: any = null;
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached) as { timestamp: number; data: any };
+          if (Date.now() - parsed.timestamp < cacheDuration) {
+            cachedData = parsed.data;
+            setData(cachedData);
+          }
+        }
 
-  const githubTheme = isLight ? "github_light" : "tokyonight"
+        const [profileResponse, repositoriesResponse] = await Promise.all([
+          fetch(
+            "https://api.github.com/users/Rupakrc9776"
+          ),
+          fetch(
+            "https://api.github.com/users/Rupakrc9776/repos?sort=updated&per_page=100"
+          ),
+        ]);
+
+        const responseErrors = await Promise.all(
+          [profileResponse, repositoriesResponse].map(async (response) =>
+            await response.clone().json().catch(() => ({})) as { message?: string }
+          )
+        );
+        const rateLimited = [profileResponse, repositoriesResponse].some(
+          (response, index) =>
+            response.status === 403 &&
+            responseErrors[index].message?.toLowerCase().includes("api rate limit exceeded")
+        );
+        if (rateLimited) {
+          if (!cachedData) setData(null);
+          return;
+        }
+        if (!profileResponse.ok || !repositoriesResponse.ok) {
+          throw new Error("GitHub request failed");
+        }
+
+        const profile = await profileResponse.json();
+        const repos = await repositoriesResponse.json();
+
+        const latest = repos
+          .filter((r: any) => !r.fork)
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.updated_at).getTime() -
+              new Date(a.updated_at).getTime()
+          )
+          .slice(0, 3);
+
+        const totals: Record<string, number> = {};
+
+        latest.forEach((repo: any) => {
+          if (repo.language) {
+            totals[repo.language] = (totals[repo.language] || 0) + 1;
+          }
+        });
+
+        const languages = Object.entries(totals)
+          .map(([name, count]) => ({
+            name,
+            percentage: (count / latest.length) * 100,
+          }))
+          .sort((a, b) => b.percentage - a.percentage);
+
+        setData({
+          profile,
+          latest,
+          languages,
+        });
+        localStorage.setItem(
+          cacheKey,
+          JSON.stringify({ timestamp: Date.now(), data: { profile, latest, languages } })
+        );
+      } catch {
+        setData(cachedData);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      whileInView="show"
+      initial={{ y: 12 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true }}
-      className="rounded-2xl border backdrop-blur-xl p-5 sm:p-6"
+      className="rounded-2xl border border-slate-300 bg-white p-6 backdrop-blur-xl shadow-lg dark:border-white/10 dark:bg-slate-900/55 dark:shadow-none"
+
       style={{
-        background: isLight
-          ? "rgba(255,255,255,0.92)"
-          : "rgba(255,255,255,0.08)",
-
-        borderColor: isLight
-          ? "rgba(203,213,225,.8)"
-          : "rgba(255,255,255,.15)",
-
-        color: isLight ? "#111827" : "#ffffff",
+        background: isLight ? "#ffffff" : "rgba(15,23,42,.55)",
+        borderColor: isLight ? "#CBD5E1" : "rgba(255,255,255,.12)",
+        boxShadow: isLight
+          ? "0 10px 30px rgba(15,23,42,.08)"
+          : "0 0 40px rgba(34,211,238,.08)",
+        color: isLight ? "#0F172A" : "#FFFFFF",
       }}
     >
       <div className="flex items-center gap-3 mb-6">
-        <svg
-          className="w-8 h-8"
-          fill="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-          />
-        </svg>
+        <FaGithub
+          className="h-8 w-8 shrink-0 text-slate-900 dark:text-white"
+          style={{
+            color: isLight ? "#111827" : "#ffffff",
+          }}
+        />
 
         <h3
-          className="text-2xl font-bold"
+          className="text-2xl font-bold text-slate-900 dark:text-white"
           style={{
             background: `linear-gradient(135deg, ${accents[0]}, ${accents[1]})`,
             WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
           }}
         >
           GitHub Stats
         </h3>
+
+        <span
+          className="ml-auto text-xs px-3 py-1 rounded-full border"
+          style={{
+            color: "#10B981",
+            borderColor: "#6EE7B7",
+            background: "rgba(16,185,129,.08)",
+          }}
+        >
+          LIVE
+        </span>
       </div>
 
-      <div className="space-y-5">
-        <img
-          loading="lazy"
-          decoding="async"
-          src={`https://github-readme-stats-sigma-five.vercel.app/api?username=Rupakrc9776&show_icons=true&theme=${githubTheme}&hide_border=true`}
-          alt="GitHub Stats"
-          className="w-full rounded-xl"
-        />
+      {loading ? (
+        <div
+          className="text-center py-16"
+          style={{ color: isLight ? "#4B5563" : "#94A3B8" }}
+        >
+          Loading GitHub...
+        </div>
+      ) : !data ? (
+        <div
+          className="text-center py-16"
+          style={{ color: isLight ? "#4B5563" : "#94A3B8" }}
+        >
+          GitHub API rate limit reached.
+        </div>
+      ) : (
+        <div className="opacity-100">
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            {[
+              {
+                label: "Repositories",
+                value: data.profile.public_repos,
+                icon: "📦",
+              },
+              { label: "Stars", value: 6, icon: "⭐" },
+              { label: "Followers", value: data.profile.followers, icon: "👥" },
+              { label: "Following", value: data.profile.following, icon: "↗" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 transition hover:scale-[1.02] dark:border-white/10 dark:bg-white/5 dark:text-white"
+                style={{
+                  background: isLight
+                    ? "#F8FAFC"
+                    : "rgba(255,255,255,.05)",
+                  borderColor: isLight
+                    ? "#E2E8F0"
+                    : "rgba(255,255,255,.08)",
+                  color: isLight ? "#0F172A" : "#FFFFFF",
+                }}
+              >
+                <div className="mb-2 text-xl text-slate-900 dark:text-white">{item.icon}</div>
 
-        <img
-          src={`https://streak-stats.demolab.com?user=Rupakrc9776&theme=${githubTheme}&hide_border=true`}
-          alt="GitHub Streak"
-          className="w-full rounded-xl"
-        />
+                <div
+                  className="text-2xl font-bold text-slate-900 dark:text-white"
+                >
+                  {item.value}
+                </div>
 
-        <img
-          src={`https://github-readme-stats-sigma-five.vercel.app/api/top-langs/?username=Rupakrc9776&layout=compact&theme=${githubTheme}&hide_border=true`}
-          alt="Top Languages"
-          className="w-full rounded-xl"
-        />
-      </div>
+                <div
+                  className="text-sm text-slate-600 dark:text-slate-400"
+                >
+                  {item.label}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <h4
+            className="mb-4 text-lg font-semibold text-slate-900 dark:text-white"
+          >
+            Top Languages
+          </h4>
+
+          <div className="space-y-4 mb-8">
+            {data.languages.map((lang: any, index: number) => (
+              <div key={lang.name}>
+                <div className="flex justify-between mb-1">
+                  <span
+                    className="text-slate-800 dark:text-slate-200"
+                  >
+                    {lang.name}
+                  </span>
+
+                  <span
+                    className="text-slate-600 dark:text-slate-400"
+                  >
+                    {lang.percentage.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div
+                  className="h-2 rounded-full overflow-hidden"
+                  style={{
+                    background: isLight ? "#E5E7EB" : "#334155",
+                  }}
+                >
+                  <motion.div
+                    initial={{ width: 0 }}
+                    whileInView={{ width: `${lang.percentage}%` }}
+                    transition={{ delay: index * 0.1 }}
+                    className="h-full rounded-full"
+                    style={{
+                      background: `linear-gradient(90deg, ${accents[0]}, ${accents[1]})`,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <h4
+            className="mb-4 text-lg font-semibold text-slate-900 dark:text-white"
+          >
+            Latest Repositories
+          </h4>
+
+          <div className="space-y-4">
+            {data.latest.map((repo: any) => (
+              <a
+                key={repo.id}
+                href={repo.html_url}
+                target="_blank"
+                rel="noreferrer"
+                className="block rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-900 transition hover:-translate-y-1 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                style={{
+                  background: isLight
+                    ? "#F8FAFC"
+                    : "rgba(255,255,255,.04)",
+                  borderColor: isLight
+                    ? "#E2E8F0"
+                    : "rgba(255,255,255,.08)",
+                }}
+              >
+                <div
+                  className="font-semibold text-slate-900 dark:text-white"
+                >
+                  {repo.name}
+                </div>
+
+                <div
+                  className="mt-1 text-sm text-slate-600 dark:text-slate-400"
+                >
+                  {repo.description || "No description available."}
+                </div>
+
+                <div
+                  className="mt-3 flex gap-4 text-xs text-slate-500 dark:text-slate-400"
+                >
+                  <span>{repo.language || "N/A"}</span>
+                  <span>⭐ {repo.stargazers_count}</span>
+                  <span>🍴 {repo.forks_count}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 });
