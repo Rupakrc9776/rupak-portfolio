@@ -1,5 +1,5 @@
 import { useEffect, useRef, memo, useState } from "react"
-import { FaIndustry, FaCloud, FaGithub } from "react-icons/fa"
+import { FaIndustry, FaCloud, FaDraftingCompass } from "react-icons/fa"
 import { BsStars } from "react-icons/bs"
 
 interface ExperienceItem {
@@ -41,30 +41,39 @@ const experiences: ExperienceItem[] = [
   },
   {
     year: "2026",
-    role: "Generative AI Trainee",
-    company: "Internshala Trainings",
+    role: "Project Trainee – Finance Analytics Platform for Financial reporting and budget tracking",
+    company: "Infosys Springboard",
     description:
-      "Successfully completed a 6-week Generative AI training program. Learned Python fundamentals, AI development, web technologies, AI integration, prompt engineering, DALL·E image generation, and developed AI-powered applications including Telegram chatbots.",
-    tech: ["Python", "Generative AI", "Prompt Engineering", "DALL·E", "AI Integration", "Telegram Bot"],
-    icon: <BsStars />,
+      "Worked on the Smart Finance Insights project through Infosys Springboard, developing an AI-powered personal finance management platform that helps users track expenses, manage budgets, and generate financial insights using data-driven analysis and modern web technologies.",
+    tech: [
+      "Python",
+      "Flask",
+      "SQLite",
+      "Google Gemini AI",
+      "Financial Analytics",
+      "Budget Tracking",
+      "Data Visualization",
+      "GitHub"
+    ],
+    icon: <BsStars />
   },
   {
-    year: "2025 - Present",
-    role: "Open Source Contributor",
-    company: "Global Open Source Programs",
+    year: "2026",
+    role: "AutoCAD (Electrical) Industrial Trainee",
+    company: "Central Tool Room & Training Centre (CTTC), Bhubaneswar",
     description:
-      "Actively contributing to open-source projects through programs such as Social Summer of Code (SSOC), GirlScript Summer of Code (GSSOC), and Hacktoberfest. Worked on bug fixes, feature enhancements, documentation improvements, pull requests, issue resolution, and collaborative software development using Git and GitHub.",
+      "Successfully completed a 160-hour Government of India (MSME) industrial training program in AutoCAD (Electrical), gaining hands-on experience in electrical drafting, 3D modeling, EPLAN-based panel design, PLC positioning, control circuits, and machine wiring.",
     tech: [
-      "Git",
-      "GitHub",
-      "Open Source",
-      "Java",
-      "Python",
-      "React",
-      "Documentation",
-      "Collaboration"
+      "AutoCAD 2D",
+      "AutoCAD 3D",
+      "EPLAN",
+      "Electrical Drafting",
+      "Control Circuits",
+      "PLC Positioning",
+      "Machine Wiring",
+      "Panel Design"
     ],
-    icon: <FaGithub />,
+    icon: <FaDraftingCompass />
   }
 ]
 

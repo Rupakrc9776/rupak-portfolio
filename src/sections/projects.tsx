@@ -21,9 +21,76 @@ type Project = {
 };
 
 const projects: Project[] = [
-  { id: 1, title: "Smart Energy Monitoring & Theft Detection System Using ESP32", category: "IoT & Embedded Systems", description: "An ESP32-based Smart Energy Monitoring and Theft Detection System designed to monitor real-time voltage, current, power consumption, and detect abnormal energy usage patterns. The system integrates IoT technology using Blynk for remote monitoring and instant alerts, helping users improve energy efficiency and identify potential electricity theft.", features: ["Real-time Voltage, Current & Power Monitoring", "Energy Theft Detection using Abnormal Usage Analysis", "IoT Dashboard with Blynk Integration", "Remote Monitoring via Smartphone", "Instant Alert Notifications", "Low-Cost Smart Energy Management Solution"], technologies: ["ESP32", "Arduino IDE", "Blynk IoT", "Embedded C", "IoT", "Energy Monitoring"], image: p1, githubUrl: "https://github.com/Rupakrc9776/Smart-Energy-Monitoring-Theft-Detection-System-Using-ESP-32", liveUrl: "", gradientFrom: "#06b6d4", gradientTo: "#3b82f6" },
-  { id: 2, title: "Power Consumption Analyzer", category: "Electrical Engineering + Python", description: "A Python-based energy analytics tool that analyzes appliance power consumption, estimates electricity costs, identifies peak load usage, and generates optimized schedules for efficient energy management.", features: ["Energy Consumption Analysis", "Electricity Cost Estimation", "Peak Load Detection", "Load Scheduling Optimization", "CSV Data Processing"], technologies: ["Python", "Pandas", "Matplotlib", "Numpy", "CSV"], image: p2, githubUrl: "https://github.com/Rupakrc9776/power-consumption-analyzer", liveUrl: "", gradientFrom: "#06d47b", gradientTo: "#8b5cf6" },
-  { id: 3, title: "Career & Skills Advisor", category: "AI / Career Guidance", description: "An intelligent career recommendation platform built using Python and Streamlit. It analyzes user interests and skills to suggest suitable career paths, learning resources, and growth opportunities.", features: ["Career Recommendation Engine", "Skills Assessment", "Personalized Suggestions", "Interactive Dashboard", "User-Friendly Interface"], technologies: ["Python", "Streamlit", "JSON", "Data Analysis"], image: p3, githubUrl: "https://github.com/Rupakrc9776/career-advisor-neurovolt", liveUrl: "https://career-advisor-neurovolt.streamlit.app/", gradientFrom: "#f59e0b", gradientTo: "#ef4444" },
+  {
+    id: 1,
+    title: "Smart Energy Monitoring & Theft Detection System Using ESP32",
+    category: "IoT & Embedded Systems",
+    description:
+      "An ESP32-based Smart Energy Monitoring and Theft Detection System designed to monitor real-time voltage, current, power consumption, and detect abnormal energy usage patterns. The system integrates IoT technology using Blynk for remote monitoring and instant alerts, helping users improve energy efficiency and identify potential electricity theft.",
+    features: [
+      "Real-time Voltage, Current & Power Monitoring",
+      "Energy Theft Detection using Abnormal Usage Analysis",
+      "IoT Dashboard with Blynk Integration",
+      "Remote Monitoring via Smartphone",
+      "Instant Alert Notifications",
+      "Low-Cost Smart Energy Management Solution",
+    ],
+    technologies: ["ESP32", "Arduino IDE", "Blynk IoT", "Embedded C", "IoT", "Energy Monitoring"],
+    image: p1,
+    githubUrl: "https://github.com/Rupakrc9776/Smart-Energy-Monitoring-Theft-Detection-System-Using-ESP-32",
+    liveUrl: "",
+    gradientFrom: "#06b6d4",
+    gradientTo: "#3b82f6",
+  },
+  {
+    id: 2,
+    title: "Power Consumption Analyzer",
+    category: "Electrical Engineering + Python",
+    description:
+      "A Python-based energy analytics tool that analyzes appliance power consumption, estimates electricity costs, identifies peak load usage, and generates optimized schedules for efficient energy management.",
+    features: [
+      "Energy Consumption Analysis",
+      "Electricity Cost Estimation",
+      "Peak Load Detection",
+      "Load Scheduling Optimization",
+      "CSV Data Processing",
+    ],
+    technologies: ["Python", "Pandas", "Matplotlib", "Numpy", "CSV"],
+    image: p2,
+    githubUrl: "https://github.com/Rupakrc9776/power-consumption-analyzer",
+    liveUrl: "",
+    gradientFrom: "#06d47b",
+    gradientTo: "#8b5cf6",
+  },
+  {
+    id: 3,
+    title: "Finance-Analytics-Platform-for-Financial-reporting-and-budget-tracking",
+    category: "AI / Financial Analytics",
+    description:
+      "An AI-powered personal finance management platform developed as an Infosys Springboard industry project. It helps users track expenses, manage budgets, generate financial reports, and receive intelligent financial insights using Google Gemini AI.",
+    features: [
+      "Expense Tracking System",
+      "Budget Management",
+      "AI-Powered Financial Insights",
+      "Financial Reports Dashboard",
+      "Gemini AI Integration",
+    ],
+    technologies: [
+      "Python",
+      "Flask",
+      "SQLite",
+      "Google Gemini AI",
+      "HTML",
+      "CSS",
+      "JavaScript",
+    ],
+    image: p3,
+    githubUrl:
+      "https://github.com/Rupakrc9776/Finance-Analytics-Platform-for-Financial-reporting-and-budget-tracking",
+    liveUrl: "",
+    gradientFrom: "#06b6d4",
+    gradientTo: "#8b5cf6",
+  },
 ];
 
 export default function ProjectsSection() {

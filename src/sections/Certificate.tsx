@@ -61,11 +61,11 @@ const certificates = [
   },
   {
     id: 7,
-    title: "Programming Fundamentals using Python",
-    issuer: "Infosys Springboard",
-    date: "Mar 2026",
-    color: "#3776AB",
-    link: "https://drive.google.com/file/d/1wEX5L8bTkI4nWrUhZLbR3AJJc975Y3JF/view?usp=drive_link",
+    title: "AutoCAD (Electrical)",
+    issuer: "Central Tool Room & Training Centre (CTTC), Bhubaneswar • Ministry of MSME, Govt. of India",
+    date: "Jul 2026",
+    color: "#eb25de",
+    link: "https://drive.google.com/file/d/14ZNMdJ1qM2-fU_rneOarU97g3B4nGqUm/view?usp=sharing",
     image: cert,
   },
   {
@@ -446,8 +446,8 @@ function Modal({ onClose, certificate }: { onClose: () => void; certificate: Cer
           <button
             onClick={onClose}
             className={`absolute top-4 right-4 z-10 w-10 h-10 rounded-full flex items-center justify-center transition-all ${isLight
-                ? "bg-white border border-gray-300 text-gray-900 hover:bg-gray-100"
-                : "bg-white/10 hover:bg-white/20 text-white"
+              ? "bg-white border border-gray-300 text-gray-900 hover:bg-gray-100"
+              : "bg-white/10 hover:bg-white/20 text-white"
               }`}
           >
             &times;
