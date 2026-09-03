@@ -87,7 +87,7 @@ const projects: Project[] = [
     image: p3,
     githubUrl:
       "https://github.com/Rupakrc9776/Finance-Analytics-Platform-for-Financial-reporting-and-budget-tracking",
-    liveUrl: "",
+    liveUrl: "https://smart-finance-insights.onrender.com",
     gradientFrom: "#06b6d4",
     gradientTo: "#8b5cf6",
   },
