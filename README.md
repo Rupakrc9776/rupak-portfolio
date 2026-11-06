@@ -4,7 +4,7 @@ A modern developer portfolio showcasing my projects, certifications, open-source
 
 ## Live Portfolio
 
-https://rupak-chatterjee.vercel.app
+
 
 ## Highlights
 
