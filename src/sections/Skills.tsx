@@ -572,14 +572,6 @@ function StyleTag({ boxSize }: { boxSize: number }) {
   scroll-snap-stop: always;
 }
 
-html.dark .ps2d-root{
-  border-bottom:1px solid rgba(34,211,238,.35);
-}
-
-html.light .ps2d-root{
-  border-bottom:1px solid rgba(15,23,42,.15);
-}
-  
 .ps2d-header {
   pointer-events: none;
   position: absolute;

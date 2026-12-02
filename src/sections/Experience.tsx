@@ -1,5 +1,5 @@
 import { useEffect, useRef, memo, useState } from "react"
-import { FaIndustry, FaCloud, FaDraftingCompass } from "react-icons/fa"
+import { FaIndustry, FaCloud, FaDraftingCompass, FaSatellite } from "react-icons/fa"
 import { BsStars } from "react-icons/bs"
 
 interface ExperienceItem {
@@ -74,6 +74,22 @@ const experiences: ExperienceItem[] = [
       "Panel Design"
     ],
     icon: <FaDraftingCompass />
+  },
+  {
+    year: "Jun 2026 – Aug 2026",
+    role: "Def Space Summer Intern",
+    company: "Bharat Space Education Research Centre (BSERC)",
+    description:
+      'Successfully completed the Def-Space Summer Internship Programme 2026 under the theme "Responsible Innovation for Inclusive Growth". Participated in project-based learning and technical exploration, including work on an EV-related project, while gaining exposure to Defence, Space, Research and Innovation domains.',
+    tech: [
+      "Defence Technology",
+      "Space Technology",
+      "EV Project",
+      "Project-Based Learning",
+      "Responsible Innovation",
+      "Research & Innovation",
+    ],
+    icon: <FaSatellite />,
   }
 ]
 

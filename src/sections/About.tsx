@@ -569,7 +569,7 @@ function EducationTimeline({ accents, isLight }: {
       period: "2024–2028",
       degree: "B.Tech, Electrical Engineering",
       institution: "Dr. B.C. Roy Engineering College",
-      cgpa: "Current CGPA: 7.2 (4th semester)",
+      cgpa: "Current CGPA: 7.2 (5th semester)",
       color: accents[0],
       icon: "🎓",
     },
@@ -694,12 +694,12 @@ function EducationTimeline({ accents, isLight }: {
 const AchievementsGrid = memo(function AchievementsGrid({ isLight }: { isLight: boolean }) {
   // for now all same image, later change per card
   const achievements: { title: string; subtitle: string; image: string }[] = [
+    { title: "Google Cloud Arcade", subtitle: "Achieve 3X Time Legend Milestone", image: "/IMG_20260422_094249.jpg" },
     { title: "Complete The Specialized Workshop", subtitle: "Building Real-Time Surplus Engine With Gemini & AlloyDB", image: "/Building Real-Time Surplus Engine With Gemini & AlloyDB.jpg" },
     { title: "GDG On Campus BCREC", subtitle: "Place Among The Top 100 Performers", image: "/Rupak_Chatterjee_StudyJam_BCREC_page-0001.jpg" },
-    { title: "Spoken Tutorial IIT Bombay", subtitle: "Certificate for the Completion of Java Training", image: "/RUPAK-CHATTERJEE-Arduino Training.jpg" },
-    { title: "CareerVerse", subtitle: "Participated in the CareerVerse event & Achieve Gold Performance Award.", image: "/careerverse_2026_checklist_gold_certificate_page-0001.jpg" },
     { title: "GCSJ (SPEC)", subtitle: "Top Performer In GCSJ 2K25", image: "/GCSJ(SPEC)_page-0001.jpg" },
-    { title: "Google Cloud Arcade", subtitle: "Achieve 3X Time Legend Milestone", image: "/IMG_20260422_094249.jpg" },
+    { title: "Hacktoberfest 2026", subtitle: "Achieved Hacktoberfest 2026 Completionist Recognition", image: "/hacktoberfest-2026-completionist-certificate-2026_page-0001.jpg" },
+    { title: "CareerVerse", subtitle: "Participated in the CareerVerse event & Achieve Gold Performance Award.", image: "/careerverse_2026_checklist_gold_certificate_page-0001.jpg" }
   ]
 
   const [isTouch, setIsTouch] = useState(false)
@@ -707,6 +707,7 @@ const AchievementsGrid = memo(function AchievementsGrid({ isLight }: { isLight: 
     image: string
     title: string
   } | null>(null)
+  const [imageError, setImageError] = useState(false)
   useEffect(() => {
     if (typeof window === "undefined") return
     setIsTouch(("ontouchstart" in window) || (navigator.maxTouchPoints ?? 0) > 0)
@@ -764,12 +765,13 @@ const AchievementsGrid = memo(function AchievementsGrid({ isLight }: { isLight: 
               background: isLight ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.10)",
               borderColor: isLight ? "rgba(203,213,225,0.8)" : "rgba(255,255,255,0.15)",
             }}
-            onClick={() =>
+            onClick={() => {
+              setImageError(false)
               setSelectedCertificate({
                 image: item.image,
                 title: item.title,
               })
-            }
+            }}
           >
             {/* Text content – always visible */}
             <div className="relative z-10 p-3.5">
@@ -841,7 +843,7 @@ const AchievementsGrid = memo(function AchievementsGrid({ isLight }: { isLight: 
               animate={{ scale: 1 }}
               exit={{ scale: 0.9 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-6xl w-full flex flex-col items-center"
+              className="relative max-h-[calc(100dvh-2rem)] max-w-6xl w-full flex flex-col items-center overflow-y-auto"
             >
               <button
                 onClick={() => setSelectedCertificate(null)}
@@ -858,14 +860,27 @@ const AchievementsGrid = memo(function AchievementsGrid({ isLight }: { isLight: 
                 Download
               </a>
 
-              <div
-                className="bg-white rounded-xl p-2 shadow-2xl"
-              >
-                <img
-                  src={selectedCertificate.image}
-                  alt={selectedCertificate.title}
-                  className="block max-w-full max-h-[65vh] object-contain rounded-lg"
-                />
+              <div className="flex w-full items-center justify-center rounded-xl bg-white p-2 shadow-2xl">
+                {imageError ? (
+                  <div
+                    role="img"
+                    aria-label={`${selectedCertificate.title} image unavailable`}
+                    className={`flex min-h-48 w-full items-center justify-center rounded-lg border px-6 text-center text-sm ${
+                      isLight
+                        ? "border-slate-300 bg-slate-100 text-slate-700"
+                        : "border-white/20 bg-slate-900 text-slate-200"
+                    }`}
+                  >
+                    Certificate image could not be loaded.
+                  </div>
+                ) : (
+                  <img
+                    src={selectedCertificate.image}
+                    alt={selectedCertificate.title}
+                    onError={() => setImageError(true)}
+                    className="block h-auto w-auto max-w-full max-h-[65vh] object-contain rounded-lg"
+                  />
+                )}
               </div>
 
               <div className="mt-3 text-center text-gray-900 dark:text-white font-semibold">

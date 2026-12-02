@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import p1 from "../assets/p1.png";
 import p2 from "../assets/p2.png";
 import p3 from "../assets/p3.png";
+import p4 from "../assets/p4.png";
 
 type Project = {
   id: number;
@@ -44,23 +45,31 @@ const projects: Project[] = [
   },
   {
     id: 2,
-    title: "Power Consumption Analyzer",
-    category: "Electrical Engineering + Python",
+    title: "Smart Home Water Tank Monitoring & Automatic Control System with Statistical Analysis",
+    category: "IoT / Embedded Systems / Automation",
     description:
-      "A Python-based energy analytics tool that analyzes appliance power consumption, estimates electricity costs, identifies peak load usage, and generates optimized schedules for efficient energy management.",
+      "An intelligent smart-home water tank monitoring and automatic control system designed to monitor water levels, support automated tank management, and provide statistical insights for efficient water monitoring and control.",
     features: [
-      "Energy Consumption Analysis",
-      "Electricity Cost Estimation",
-      "Peak Load Detection",
-      "Load Scheduling Optimization",
-      "CSV Data Processing",
+      "Smart Water Tank Monitoring",
+      "Automatic Water Control",
+      "Water Level Monitoring",
+      "Statistical Analysis",
+      "Smart Home Automation",
+      "Data-Driven Monitoring",
     ],
-    technologies: ["Python", "Pandas", "Matplotlib", "Numpy", "CSV"],
-    image: p2,
-    githubUrl: "https://github.com/Rupakrc9776/power-consumption-analyzer",
+    technologies: [
+      "IoT",
+      "Embedded Systems",
+      "Automation",
+      "Sensor-Based Monitoring",
+      "Statistical Analysis",
+    ],
+    image: p4,
+    githubUrl:
+      "https://github.com/Rupakrc9776/Smart-home-Water-Tank-Monitoring-and-Automatic-Control-System-with-Statistical-Analysis-",
     liveUrl: "",
-    gradientFrom: "#06d47b",
-    gradientTo: "#8b5cf6",
+    gradientFrom: "#0891b2",
+    gradientTo: "#2563eb",
   },
   {
     id: 3,
@@ -91,6 +100,26 @@ const projects: Project[] = [
     gradientFrom: "#06b6d4",
     gradientTo: "#8b5cf6",
   },
+  {
+    id: 4,
+    title: "Power Consumption Analyzer",
+    category: "Electrical Engineering + Python",
+    description:
+      "A Python-based energy analytics tool that analyzes appliance power consumption, estimates electricity costs, identifies peak load usage, and generates optimized schedules for efficient energy management.",
+    features: [
+      "Energy Consumption Analysis",
+      "Electricity Cost Estimation",
+      "Peak Load Detection",
+      "Load Scheduling Optimization",
+      "CSV Data Processing",
+    ],
+    technologies: ["Python", "Pandas", "Matplotlib", "Numpy", "CSV"],
+    image: p2,
+    githubUrl: "https://github.com/Rupakrc9776/power-consumption-analyzer",
+    liveUrl: "",
+    gradientFrom: "#06d47b",
+    gradientTo: "#8b5cf6",
+  }
 ];
 
 export default function ProjectsSection() {

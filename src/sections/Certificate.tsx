@@ -2,9 +2,21 @@
 import cert from "../assets/cert.jpg";
 import React, { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { FiExternalLink } from "react-icons/fi";
 
 /* Data */
-const certificates = [
+type Certificate = {
+  id: number;
+  title: string;
+  issuer: string;
+  date: string;
+  color: string;
+  link: string;
+  image?: string;
+  verificationUrl?: string;
+};
+
+const certificates: Certificate[] = [
   {
     id: 1,
     title: "MicrosoftAzure Fundamentals",
@@ -12,24 +24,27 @@ const certificates = [
     date: "June 2026",
     color: "#0000ff",
     link: "https://drive.google.com/file/d/1d-74udf_Bsqp5nMgxpLUYNqfTdlztS3J/view?usp=sharing",
+    verificationUrl: "https://learn.microsoft.com/en-us/users/rupakchatterjee-9067/credentials/a64aae2b73661c43",
     image: cert,
   },
   {
     id: 2,
-    title: "TCS iON Career Edge - Young Professional",
-    issuer: "TCS iON",
-    date: "Apr 2026",
-    color: "#61c0fb",
-    link: "https://drive.google.com/file/d/1yDKfNGcTza_QTFVbRVCJ44clYyTU4BcC/view?usp=drive_link",
+    title: "Microsoft Certified: Fabric Analytics Engineer Associate",
+    issuer: "Microsoft",
+    date: "November 2026",
+    color: "#0078D4",
+    link: "https://drive.google.com/file/d/1J1cBhj9a3ZT6new-H7z_zXPElgb-6kfj/view?usp=drive_link",
+    verificationUrl: "https://learn.microsoft.com/en-gb/users/rupakchatterjee-9067/credentials/b98832e9e6e9d75f?ref=https%3A%2F%2Fwww.linkedin.com%2F",
     image: cert,
   },
   {
     id: 3,
-    title: "Certificate for the Completion of Python 3.4.3 Training",
-    issuer: "Spoken tutorial Project IIT Bombay",
-    date: "May 2025",
-    color: "#f47a42",
-    link: "https://drive.google.com/file/d/1Z1uUWWINToKSHo8BhrdITnd-K1iSxoGP/view?usp=drive_link",
+    title: "AutoCAD (Electrical)",
+    issuer: "Central Tool Room & Training Centre (CTTC), Bhubaneswar • Ministry of MSME, Govt. of India",
+    date: "Jul 2026",
+    color: "#eb25de",
+    link: "https://drive.google.com/file/d/14ZNMdJ1qM2-fU_rneOarU97g3B4nGqUm/view?usp=sharing",
+    verificationUrl: "",
     image: cert,
   },
   {
@@ -39,47 +54,100 @@ const certificates = [
     date: "Mar 2026",
     color: "#4da3ff",
     link: "https://drive.google.com/file/d/1sHaDgC-kptqzWxZlQQo-rQGaymDyBZNl/view?usp=drive_link",
+    verificationUrl: "",
     image: cert,
   },
   {
     id: 5,
+    title: "Def-Space Summer Internship 2026",
+    issuer: "Bharat Space Education Research Centre (BSERC)",
+    date: "August 2026",
+    color: "#F59E0B",
+    link: "https://drive.google.com/file/d/1H_JXdWR60eO-LmvPybBMTcKT8kBqgNra/view?usp=drive_link",
+    verificationUrl: "",
+    image: cert,
+  },
+  {
+    id: 6,
+    title: "Internship 7.0 (B1) - Finance Analytics Platform",
+    issuer: "Infosys Springboard",
+    date: "October 2026",
+    color: "#0066B3",
+    link: "https://drive.google.com/file/d/1fAvB3vziihUxS27Qxrlz8HonKavtDTbu/view?usp=drive_link",
+    verificationUrl: "",
+    image: cert,
+  },
+  {
+    id: 7,
     title: "Gen AI Course: Build Innovative Apps & Websites",
     issuer: "Intershala Training",
     date: "Feb 2026",
     color: "#1ea0f7",
     link: "https://drive.google.com/file/d/1iaqRGFh9K7q6wS8mLNVWNxYcKj086cdK/view?usp=drive_link",
+    verificationUrl: "",
     image: cert,
   },
   {
-    id: 6,
+    id: 8,
     title: "Achieving Ultimate Milestone",
     issuer: "Google Cloud Arcade",
     date: "May 2025",
     color: "#d4d71b",
     link: "https://drive.google.com/file/d/1K5Q_ax7uZ825LHP_nVi8_dWu8_-y6YCz/view?usp=drive_link",
+    verificationUrl: "",
     image: cert,
   },
   {
-    id: 7,
-    title: "AutoCAD (Electrical)",
-    issuer: "Central Tool Room & Training Centre (CTTC), Bhubaneswar • Ministry of MSME, Govt. of India",
-    date: "Jul 2026",
-    color: "#eb25de",
-    link: "https://drive.google.com/file/d/14ZNMdJ1qM2-fU_rneOarU97g3B4nGqUm/view?usp=sharing",
+    id: 9,
+    title: "Certificate for the Completion of Python 3.4.3 Training",
+    issuer: "Spoken tutorial Project IIT Bombay",
+    date: "May 2025",
+    color: "#f47a42",
+    link: "https://drive.google.com/file/d/1Z1uUWWINToKSHo8BhrdITnd-K1iSxoGP/view?usp=drive_link",
+    verificationUrl: "https://edupyramids.in/software-training/test/participant/certificate/141153/4308397/",
     image: cert,
   },
   {
-    id: 8,
+    id: 10,
     title: "Certificate for the Completion of Java Training",
     issuer: "Spoken tutorial Project IIT Bombay",
     date: "Jun 2026",
     color: "#d66700",
     link: "https://drive.google.com/file/d/1DY4kNrR0z0Lw49EDWCqm6552n-S1JPVO/view?usp=drive_link",
+    verificationUrl: "https://edupyramids.in/software-training/test/participant/certificate/171846/4308397/",
     image: cert,
   },
+  {
+    id: 11,
+    title: "Certificate for Completion of Arduino Training",
+    issuer: "Spoken Tutorial, IIT Bombay",
+    date: "June 2026",
+    color: "#00979D",
+    link: "https://drive.google.com/file/d/1XS4qziFKvSzt8Cu4Hh-4YUF0Hy_VYiEv/view?usp=drive_link",
+    verificationUrl: "https://edupyramids.in/software-training/test/participant/certificate/171848/4308397/",
+    image: "/RUPAK-CHATTERJEE-Arduino Training.jpg",
+  },
+  {
+    id: 12,
+    title: "Certificate for Completion of eSim Training",
+    issuer: "Spoken Tutorial, IIT Bombay",
+    date: "October 2026",
+    color: "#7C3AED",
+    link: "https://drive.google.com/file/d/1WS-bowZ51yJ8nqXpYLAvfn3ketxQa_Qn/view?usp=drive_link",
+    verificationUrl: "https://edupyramids.in/software-training/test/participant/certificate/176083/4308397/",
+    image: cert,
+  },
+  {
+    id: 13,
+    title: "Certificate for Completion of Scilab Training",
+    issuer: "Spoken Tutorial, IIT Bombay",
+    date: "October 2026",
+    color: "#F97316",
+    link: "https://drive.google.com/file/d/1wmGg3fEAb68WR9ACSAlpOGBbmPpRPHoi/view?usp=drive_link",
+    verificationUrl: "https://edupyramids.in/software-training/test/participant/certificate/176084/4308397/",
+    image: cert,
+  }
 ];
-
-type Certificate = typeof certificates[number];
 
 /* shared motion config */
 const spring = { type: "spring" as const, stiffness: 200, damping: 30 };
@@ -242,15 +310,14 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
     document.documentElement.classList.contains("light");
   const [isHovered, setHovered] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const delay = 0.1 * index;
 
   const openDrive = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     window.open(certificate.link, "_blank", "noopener,noreferrer");
   };
-
-  // image source with fallback
-  const imgSrc = certificate.image ?? cert;
+  const verificationUrl = certificate.verificationUrl?.trim();
 
   return (
     <>
@@ -342,7 +409,16 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
             transition={{ type: "spring", stiffness: 240, damping: 24 }}
           >
             <div className="relative w-full h-full">
-              <img src={imgSrc} alt={certificate.title} className="w-full h-full object-cover" />
+              {imageError ? (
+                <CertificateImageFallback certificate={certificate} className="absolute inset-0" />
+              ) : (
+                <img
+                  src={cert}
+                  alt={certificate.title}
+                  onError={() => setImageError(true)}
+                  className="h-full w-full object-cover object-center"
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/10" />
               <motion.div
                 className="absolute inset-0 pointer-events-none"
@@ -375,8 +451,16 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
             </svg>
 
             <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-5 lg:p-6 pt-10 sm:pt-12">
-              <h3 className={`text-sm sm:text-base lg:text-lg font-bold leading-tight text-center px-2 ${isLight ? "text-gray-900" : "text-white"}`}>{certificate.title}</h3>
-              <div className={`flex items-center justify-center gap-2 sm:gap-3 text-xs ${isLight ? "text-gray-900" : "text-white"}/90 flex-wrap`}>
+              <h3
+                className="text-sm sm:text-base lg:text-lg font-bold leading-tight text-center px-2 text-white"
+                style={{ color: "#fff" }}
+              >
+                {certificate.title}
+              </h3>
+              <div
+                className="flex items-center justify-center gap-2 sm:gap-3 text-xs text-white/90 flex-wrap"
+                style={{ color: "#fff" }}
+              >
                 <div className="flex items-center gap-1.5">
                   <svg className="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z" />
@@ -384,8 +468,7 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
                   <span className="text-xs">{certificate.issuer}</span>
                 </div>
                 <div
-                  className={`w-1 h-1 rounded-full ${isLight ? "bg-gray-500" : "bg-white/50"
-                    }`}
+                  className="w-1 h-1 rounded-full bg-white/50"
                 />
                 <div className="flex items-center gap-1.5">
                   <svg className="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -394,13 +477,13 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
                   <span className="text-xs">{certificate.date}</span>
                 </div>
               </div>
-              <div className="flex justify-center">
+              <div className="flex flex-wrap justify-center gap-2">
                 <button
                   onClick={openDrive}
-                  className={`px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold ${isLight ? "text-gray-900" : "text-white"} shadow-xl transition-all hover:scale-105 hover:shadow-2xl backdrop-blur-sm flex items-center gap-2`}
+                  className="px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-xl transition-all hover:scale-105 hover:shadow-2xl backdrop-blur-sm flex items-center gap-2"
                   style={{
                     background: isLight
-                      ? "linear-gradient(135deg,#ffffff,#f1f5f9)"
+                      ? "linear-gradient(135deg,#475569,#1e293b)"
                       : "linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.1))",
 
                     border: isLight
@@ -413,6 +496,20 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </button>
+                {verificationUrl && (
+                  <a
+                    href={verificationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold shadow-xl transition-all hover:scale-105 hover:shadow-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 backdrop-blur-sm flex items-center gap-2 text-white ${isLight
+                      ? "bg-gradient-to-r from-cyan-700 to-purple-700 border border-white/30 hover:from-cyan-600 hover:to-purple-600 focus-visible:outline-purple-600"
+                      : "bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/20 text-white hover:from-cyan-500/30 hover:to-purple-500/30 focus-visible:outline-cyan-300"
+                      }`}
+                  >
+                    <span>Show Credential</span>
+                    <FiExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -425,6 +522,8 @@ function EnvelopeCard({ certificate, index }: { certificate: Certificate; index:
 }
 
 function Modal({ onClose, certificate }: { onClose: () => void; certificate: Certificate }) {
+  const [imageError, setImageError] = useState(!certificate.image);
+
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -452,11 +551,20 @@ function Modal({ onClose, certificate }: { onClose: () => void; certificate: Cer
           >
             &times;
           </button>
-          <div className="relative">
-            <img src={imgSrc} alt={certificate.title} className={`w-full h-[70vh] object-contain ${isLight
-              ? "bg-gradient-to-b from-white to-slate-100"
-              : "bg-gradient-to-b from-black/50 to-black/80"
-              }`} />
+          <div className={`relative h-[70vh] ${isLight
+            ? "bg-gradient-to-b from-white to-slate-100"
+            : "bg-gradient-to-b from-black/50 to-black/80"
+            }`}>
+            {imageError ? (
+              <CertificateImageFallback certificate={certificate} className="absolute inset-0" />
+            ) : (
+              <img
+                src={imgSrc}
+                alt={certificate.title}
+                onError={() => setImageError(true)}
+                className="h-full w-full object-contain"
+              />
+            )}
           </div>
           <div className="p-8 text-center">
             <a
@@ -472,6 +580,39 @@ function Modal({ onClose, certificate }: { onClose: () => void; certificate: Cer
         </div>
       </motion.div>
     </motion.div>
+  );
+}
+
+function CertificateImageFallback({
+  certificate,
+  className = "",
+}: {
+  certificate: Certificate;
+  className?: string;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={`${certificate.title} certificate preview unavailable`}
+      className={`flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-white/25 px-5 text-center text-white ${className}`}
+      style={{ background: `linear-gradient(135deg, ${certificate.color}, #1a1a2e)` }}
+    >
+      <svg className="h-8 w-8 text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 3.75h7.5L19 8.25v12A1.75 1.75 0 0117.25 22h-10A1.75 1.75 0 015.5 20.25v-14A2.5 2.5 0 018 3.75zM14 4v5h5M8.5 13h7M8.5 16h7" />
+      </svg>
+      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white" style={{ color: "#fff" }}>
+        Certificate of Achievement
+      </span>
+      <span className="line-clamp-2 text-sm font-bold text-white" style={{ color: "#fff" }}>
+        {certificate.title}
+      </span>
+      <span className="text-xs text-white/85" style={{ color: "#fff" }}>
+        {certificate.issuer}
+      </span>
+      <span className="text-[10px] text-white/70" style={{ color: "#fff" }}>
+        Preview unavailable
+      </span>
+    </div>
   );
 }
 

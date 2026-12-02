@@ -6,6 +6,7 @@ import { RoundedBox } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { FaGithub, FaLinkedin, FaTwitter } from "react-icons/fa";
+import { motion, useReducedMotion } from "framer-motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,14 +30,114 @@ radial-gradient(ellipse at 50% 120%,rgba(255,255,255,.035),transparent 60%);
   transform:translateY(-2px);
 }
 
+.hero-social a[aria-label="LinkedIn"]:hover{
+  color:#0a66c2;
+}
+
 .dark .hero-social a:hover{
   color:#fff;
+}
+
+.dark .hero-social a[aria-label="LinkedIn"]:hover{
+  color:#60a5fa;
 }
 
 .light .hero-social a:hover{
   color:#111827;
 }
+
+.light .hero-social a[aria-label="LinkedIn"]:hover{
+  color:#0a66c2;
+}
+
+.hero-social a:focus-visible,
+.hero-cta:focus-visible{
+  outline:2px solid #22d3ee;
+  outline-offset:4px;
+}
+.hero-cta-primary{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.hero-cta-primary::before{
+  content:"";
+  position:absolute;
+  inset:-20% auto -20% -45%;
+  z-index:-1;
+  width:30%;
+  transform:skewX(-20deg);
+  background:rgba(255,255,255,.2);
+  transition:transform .65s cubic-bezier(.22,1,.36,1);
+}
+.hero-cta-primary:hover::before{
+  transform:translateX(500%) skewX(-20deg);
+}
+.hero-scroll-dot{
+  box-shadow:0 0 9px rgba(34,211,238,.55);
+  animation:hero-scroll 1.8s cubic-bezier(.45,0,.55,1) infinite;
+}
+@keyframes hero-scroll{
+  0%,100%{transform:translateY(0);opacity:1}
+  50%{transform:translateY(5px);opacity:.6}
+}
+@media (prefers-reduced-motion: reduce){
+  .hero-scroll-dot{animation:none}
+  .hero-cta-primary::before{transition:none}
+}
+@media (max-height:600px){
+  #hero .hero-content{align-items:flex-start}
+  #hero .hero-content-inner{padding-top:98px}
+  #hero .hero-eyebrow{margin-bottom:4px}
+  #hero .hero-title{font-size:clamp(3.75rem,9vw,4.5rem);line-height:1}
+  #hero .hero-professional{margin-top:8px;font-size:clamp(1rem,2.4vw,1.25rem);line-height:1.35}
+  #hero .hero-tagline{margin-top:6px;font-size:14px;line-height:1.3}
+  #hero .hero-actions{margin-top:16px}
+  #hero .hero-social{margin-top:16px}
+}
 `;
+
+const heroContentVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      delayChildren: 0.08,
+      staggerChildren: 0.1,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
+
+const heroSocialVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: [0.22, 1, 0.36, 1] as const,
+      delayChildren: 0.04,
+      staggerChildren: 0.08,
+    },
+  },
+};
+
+const heroSocialItemVariants = {
+  hidden: { opacity: 0, y: 6 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
 
 // Optimized Neon gradient glow shader
 class NeonGlowMaterial extends THREE.ShaderMaterial {
@@ -78,7 +179,7 @@ class NeonGlowMaterial extends THREE.ShaderMaterial {
 
           // Simplified color calculation without noise
           float sat = 0.9;
-          float lig = 0.55 + 0.16 * sin(t * 1.1);
+          float lig = 0.55 + 0.12 * sin(t * 0.8);
 
           vec3 base = hsl2rgb(vec3(hue, sat, lig));
           vec3 color = base + uGlow * fres * vec3(1.0, 0.95, 1.2);
@@ -194,15 +295,17 @@ function useWrapMotionWithInertia(ref: React.MutableRefObject<THREE.Object3D | n
   rotSpeedMax?: number;
   scale?: number;
   externalDirRef?: React.MutableRefObject<THREE.Vector2>;
+  motionZone?: { x: [number, number]; y: [number, number] };
 }) {
   const {
     z = -1.5,
     speedMin = 0.012,
     speedMax = 0.035,
-    rotSpeedMin = 0.12,
-    rotSpeedMax = 0.28,
+    rotSpeedMin = 0.1,
+    rotSpeedMax = 0.22,
     scale = 1,
     externalDirRef,
+    motionZone,
   } = opts || {};
 
   const dir = useRef(randDir());
@@ -212,14 +315,22 @@ function useWrapMotionWithInertia(ref: React.MutableRefObject<THREE.Object3D | n
     y: THREE.MathUtils.lerp(rotSpeedMin, rotSpeedMax, Math.random()) * (Math.random() < 0.5 ? -1 : 1),
   });
   const driftTimer = useRef(0);
-  const bounds = useRef({ halfW: 0, halfH: 0 });
+  const bounds = useRef({
+    viewportWidth: 0,
+    viewportHeight: 0,
+    halfW: 0,
+    halfH: 0,
+    minX: 0,
+    maxX: 0,
+    minY: 0,
+    maxY: 0,
+  });
 
   useFrame((state, delta) => {
     if (!ref.current) return;
 
-    // Cache viewport bounds calculation
-    if (bounds.current.halfW === 0) {
-      const { width, height } = state.viewport;
+    const { width, height } = state.viewport;
+    if (bounds.current.viewportWidth !== width || bounds.current.viewportHeight !== height) {
       let depthScale = 1;
       if ((state.camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
         const camZ = state.camera.position.z;
@@ -229,6 +340,22 @@ function useWrapMotionWithInertia(ref: React.MutableRefObject<THREE.Object3D | n
       }
       bounds.current.halfW = (width * depthScale) / 2 + 0.7;
       bounds.current.halfH = (height * depthScale) / 2 + 0.7;
+      bounds.current.viewportWidth = width;
+      bounds.current.viewportHeight = height;
+      bounds.current.minX = bounds.current.halfW * (motionZone?.x[0] ?? -1);
+      bounds.current.maxX = bounds.current.halfW * (motionZone?.x[1] ?? 1);
+      bounds.current.minY = bounds.current.halfH * (motionZone?.y[0] ?? -1);
+      bounds.current.maxY = bounds.current.halfH * (motionZone?.y[1] ?? 1);
+      ref.current.position.x = THREE.MathUtils.clamp(
+        ref.current.position.x,
+        bounds.current.minX,
+        bounds.current.maxX
+      );
+      ref.current.position.y = THREE.MathUtils.clamp(
+        ref.current.position.y,
+        bounds.current.minY,
+        bounds.current.maxY
+      );
     }
 
     // External direction from drag release
@@ -255,14 +382,14 @@ function useWrapMotionWithInertia(ref: React.MutableRefObject<THREE.Object3D | n
     ref.current.rotation.x += rot.current.x * delta;
     ref.current.rotation.y += rot.current.y * delta;
 
-    const { halfW, halfH } = bounds.current;
-    if (ref.current.position.x > halfW) ref.current.position.x = -halfW;
-    else if (ref.current.position.x < -halfW) ref.current.position.x = halfW;
-    if (ref.current.position.y > halfH) ref.current.position.y = -halfH;
-    else if (ref.current.position.y < -halfH) ref.current.position.y = halfH;
+    const { minX, maxX, minY, maxY } = bounds.current;
+    if (ref.current.position.x > maxX) ref.current.position.x = minX;
+    else if (ref.current.position.x < minX) ref.current.position.x = maxX;
+    if (ref.current.position.y > maxY) ref.current.position.y = minY;
+    else if (ref.current.position.y < minY) ref.current.position.y = maxY;
 
     ref.current.position.z = z;
-    ref.current.scale.setScalar(scale);
+    ref.current.scale.setScalar(state.size.width < 640 ? scale * 0.8 : scale);
   });
 }
 
@@ -375,6 +502,7 @@ function DraggableSphere({ hueDeg = 210, z = -1.5 }) {
     speedMin: 0.012,
     speedMax: 0.03,
     externalDirRef,
+    motionZone: { x: [-0.92, -0.65], y: [0.2, 0.55] },
   });
 
   useEffect(() => {
@@ -393,7 +521,7 @@ function DraggableSphere({ hueDeg = 210, z = -1.5 }) {
         hue={(hueDeg % 360) / 360}
         hueSpeed={0.02}
         fresnel={3.3}
-        glow={2.2}
+        glow={1.6}
         alpha={1}
       />
     </mesh>
@@ -417,6 +545,7 @@ function DraggableCube({ hueDeg = 325, z = -1.5 }) {
     speedMin: 0.012,
     speedMax: 0.03,
     externalDirRef,
+    motionZone: { x: [0.65, 0.92], y: [0.2, 0.55] },
   });
 
   useEffect(() => {
@@ -430,13 +559,14 @@ function DraggableCube({ hueDeg = 325, z = -1.5 }) {
     <group ref={groupRef} position={[2.0, -0.5, z]} renderOrder={2}>
       {/* Reduced smoothness from 10 to 6 */}
       <RoundedBox args={[1.4, 1.4, 1.4]} radius={0.2} smoothness={6}>
-        <NeonMat hue={(hueDeg % 360) / 360} hueSpeed={0.02} fresnel={3.5} glow={2.4} />
+        <NeonMat hue={(hueDeg % 360) / 360} hueSpeed={0.02} fresnel={3.5} glow={1.7} />
       </RoundedBox>
     </group>
   );
 }
 
 export default function Hero() {
+  const shouldReduceMotion = useReducedMotion();
   const [isLight, setIsLight] = useState(
     document.documentElement.classList.contains("light")
   );
@@ -526,8 +656,12 @@ export default function Hero() {
     if (!rootRef.current) return;
     const el = rootRef.current.querySelector(".hero-content");
     if (!el) return;
-    const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-    tl.fromTo(el, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 1.05, delay: 0.15 });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(el, { clearProps: "opacity,transform" });
+      return;
+    }
+    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    tl.fromTo(el, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, delay: 0.12 });
     return () => {
       tl.kill();
     };
@@ -553,6 +687,7 @@ export default function Hero() {
         <Canvas
           camera={{ position: [0, 0, 5.5], fov: 56 }}
           dpr={Math.min(window.devicePixelRatio, 2)} // Cap DPR at 2
+          frameloop={shouldReduceMotion ? "demand" : "always"}
           gl={{
             outputColorSpace: THREE.SRGBColorSpace,
             toneMapping: THREE.ACESFilmicToneMapping,
@@ -562,7 +697,6 @@ export default function Hero() {
             stencil: false,
             depth: true,
           }}
-          frameloop="always" // Can change to "demand" if no continuous animation needed
         >
           <ambientLight intensity={0.45} />
           <directionalLight
@@ -582,9 +716,9 @@ export default function Hero() {
           {/* Optimized Bloom settings */}
           <EffectComposer multisampling={0}>
             <Bloom
-              intensity={isLight ? 0.75 : 1.6}
+              intensity={isLight ? 0.7 : 0.85}
               luminanceThreshold={isLight ? 0.45 : 0.2}
-              radius={isLight ? 0.35 : 0.8}
+              radius={isLight ? 0.35 : 0.55}
               mipmapBlur
             />
           </EffectComposer>
@@ -593,47 +727,81 @@ export default function Hero() {
 
       {/* Foreground content */}
       <div className="relative hero-content z-10 flex min-h-[100svh] items-center justify-center px-6">
-        <div className="text-center max-w-6xl mx-auto">
-          <h1
-            className={`text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-semibold tracking-tight transition-colors ${isLight ? "text-gray-900" : "text-white"
-              }`}
+        <motion.div
+          className="hero-content-inner w-full text-center max-w-6xl mx-auto"
+          variants={heroContentVariants}
+          initial={shouldReduceMotion ? false : "hidden"}
+          animate="visible"
+        >
+          <motion.p
+            className="hero-eyebrow mb-4 text-xs font-bold uppercase tracking-[0.24em] text-transparent bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text sm:text-sm"
+            variants={heroItemVariants}
           >
-            Rupak Chatterjee
-          </h1>
-          <p
-            className={`mt-6 text-lg sm:text-xl md:text-2xl lg:text-3xl font-medium transition-colors ${isLight ? "text-gray-700" : "text-gray-300"
+            HELLO, I'M
+          </motion.p>
+          <motion.h1
+            variants={heroItemVariants}
+            className={`hero-title text-5xl leading-[1.04] sm:text-6xl md:text-8xl lg:text-9xl font-extrabold tracking-[-0.035em] transition-colors ${isLight ? "text-gray-900" : "text-white"
               }`}
+            style={{ fontFamily: '"Bricolage Grotesque", sans-serif', fontKerning: "normal" }}
           >
-            Electrical Engineering Student, Developer & Tech Enthusiast
-          </p>
+            Rupak{" "}
+            <span
+              className="bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent"
+              style={{ WebkitTextFillColor: "transparent" }}
+            >
+              Chatterjee
+            </span>
+          </motion.h1>
+          <motion.p
+            className={`hero-professional mx-auto mt-6 max-w-5xl text-balance text-lg leading-relaxed tracking-[0.005em] sm:text-xl md:text-2xl lg:text-3xl font-medium transition-colors ${isLight ? "text-gray-700" : "text-gray-300"
+              }`}
+            variants={heroItemVariants}
+            style={{ fontFamily: "Inter, sans-serif" }}
+          >
+            Electrical Engineering Student,{" "}
+            <span className="bg-gradient-to-r from-cyan-700 to-purple-700 bg-clip-text font-semibold text-transparent dark:from-cyan-300 dark:to-purple-300">
+              Developer &amp; Tech Enthusiast
+            </span>
+          </motion.p>
+          <motion.p
+            variants={heroItemVariants}
+            className={`hero-tagline mx-auto mt-3 max-w-3xl text-sm leading-relaxed tracking-[0.015em] sm:text-base md:text-lg ${isLight ? "text-slate-600" : "text-slate-400"}`}
+            style={{ fontFamily: "Inter, sans-serif" }}
+          >
+            Exploring technology through engineering, code and creativity.
+          </motion.p>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <a href="#contact" className="px-8 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:scale-105 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300">
+          <motion.div variants={heroItemVariants} className="hero-actions mt-8 flex flex-wrap items-center justify-center gap-4">
+            <a href="#contact" className="hero-cta hero-cta-primary px-8 py-3 rounded-full bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/20 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300 ease-out">
               Contact Me
             </a>
-            <a href="/Resume.pdf" target="_blank" rel="noreferrer" className={`px-8 py-3 rounded-full backdrop-blur-md transition-all duration-300 ${isLight
-              ? "border border-gray-300 hover:bg-gray-100"
-              : "border border-white/20 hover:bg-white/10"
-              }`}>
-              Resume ↗
-            </a>
-          </div>
-
-          <div className={`hero-social mt-8 flex items-center justify-center gap-6 text-2xl transition-colors ${isLight
-              ? "text-gray-700"
-              : "text-gray-400"
+            <a href="/Resume.pdf" target="_blank" rel="noreferrer" className={`hero-cta px-8 py-3 rounded-full backdrop-blur-md transition-all duration-300 ease-out ${isLight
+            ? "border border-gray-300 bg-white/40 text-gray-900 hover:border-cyan-500/50 hover:bg-white/70"
+            : "border border-white/20 bg-white/[0.03] text-white hover:border-cyan-300/40 hover:bg-white/10"
             }`}>
-            <a className="transition-all duration-300 hover:scale-110" href="https://github.com/Rupakrc9776" target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+            Resume ↗
+            </a>
+          </motion.div>
+
+          <motion.div
+            variants={heroSocialVariants}
+            className={`hero-social mt-7 flex items-center justify-center gap-6 text-2xl transition-colors ${isLight
+            ? "text-gray-700"
+            : "text-gray-400"
+            }`}
+          >
+            <motion.a variants={heroSocialItemVariants} className="rounded-full focus-visible:outline-none transition-all duration-300 hover:-translate-y-0.5 hover:scale-110" href="https://github.com/Rupakrc9776" target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
               <FaGithub />
-            </a>
-            <a className="transition-all duration-300 hover:scale-110" href="https://www.linkedin.com/in/rupak-chatterjee-293bba2a6/" target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            </motion.a>
+            <motion.a variants={heroSocialItemVariants} className="rounded-full focus-visible:outline-none transition-all duration-300 hover:-translate-y-0.5 hover:scale-110" href="https://www.linkedin.com/in/rupak-chatterjee-293bba2a6/" target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
               <FaLinkedin />
-            </a>
-            <a className="transition-all duration-300 hover:scale-110" href="https://x.com/RupakRC97" target="_blank" rel="noreferrer" aria-label="Twitter" title="Twitter">
+            </motion.a>
+            <motion.a variants={heroSocialItemVariants} className="rounded-full focus-visible:outline-none transition-all duration-300 hover:-translate-y-0.5 hover:scale-110" href="https://x.com/RupakRC97" target="_blank" rel="noreferrer" aria-label="Twitter" title="Twitter">
               <FaTwitter />
-            </a>
-          </div>
-        </div>
+            </motion.a>
+          </motion.div>
+        </motion.div>
       </div>
 
       {/* Scroll indicator */}
@@ -642,7 +810,7 @@ export default function Hero() {
           ? "border-gray-400"
           : "border-white/30"
           }`}>
-          <div className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" />
+          <div className="hero-scroll-dot w-2 h-2 rounded-full bg-cyan-400" />
         </div>
         <span className={`text-xs ${isLight ? "text-gray-600" : "text-gray-400"
           }`}>Scroll</span>

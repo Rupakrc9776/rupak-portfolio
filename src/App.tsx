@@ -10,6 +10,7 @@ import About from "./sections/About";
 import Skills from "./sections/Skills";
 import Projects from "./sections/projects"; // ✅ fixed: capitalized import
 import Experience from "./sections/Experience";
+import Leadership from "./sections/Leadership";
 import Testimonials from "./sections/Testimonials";
 import Contact from "./sections/Contact";
 import Certificate from "./sections/Certificate";
@@ -35,9 +36,10 @@ export default function App() {
           <Navbar />
           <Hero />
           <About />
-          <Skills />
           <Projects /> {/* ✅ View Project button now works correctly */}
           <Experience />
+          <Leadership />
+          <Skills />
           <Certificate/>
           <Testimonials />
           <Contact />
